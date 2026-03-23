@@ -10,6 +10,8 @@ from typing import List
 models.Base.metadata.create_all(bind=engine)
 app=FastAPI()
 
+app.add_middleware(CORSMiddleware,allow_origins=["*"],allow_credentials=True,allow_methods=["*"],allow_headers=["*"])
+
 def get_db():
     db=SessionLocal()
     try:
@@ -17,11 +19,11 @@ def get_db():
     finally:
         db.close()
 
-@app.post("/students/")
-async def create_student(name: str=Form(...),age:int=Form(...),email:str=Form(...),phone_no:str=Form(...),photo:UploadFile=File(...),db:Session=Depends(get_db)):
+@app.post("/students/",response_model=StudentResponse)
+async def create_student(name: str=Form(...),age:int=Form(...),roll_no:str=Form(...),email:str=Form(...),phone_no:str=Form(...),photo:UploadFile=File(...),db:Session=Depends(get_db)):
     image_size=await photo.read()
 
-    student=models.Student(name=name,age=age,email=email,phone_no=phone_no,photo=image_size)
+    student=models.Student(name=name,age=age,roll_no=roll_no,email=email,phone_no=phone_no,photo=image_size)
 
     db.add(student)
     db.commit()
@@ -34,7 +36,7 @@ def get_students(db:Session=Depends(get_db)):
     students=db.query(models.Student).all()
     return students
 
-@app.get("/student/{student_id}",response_model=StudentResponse)
+@app.get("/students/{student_id}",response_model=StudentResponse)
 def get_student(student_id:int,db:Session=Depends(get_db)):
     student=db.query(models.Student).filter(models.Student.id==student_id).first()
 
